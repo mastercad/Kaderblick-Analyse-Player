@@ -1,3 +1,9 @@
+## [2.11.2](https://github.com/mastercad/Kaderblick-Analyse-Player/compare/v2.11.1...v2.11.2) (2026-12-01)
+
+### Bug Fixes
+
+* fix: sign update manifests and restore optimized 4K playback ([ad9ba82](https://github.com/mastercad/Kaderblick-Analyse-Player/commit/ad9ba82aeb502fc245fc498dc2bdcb0b9f479bcb))
+
 ## [2.11.1](https://github.com/mastercad/Kaderblick-Analyse-Player/compare/v2.11.0...v2.11.1) (2026-10-09)
 
 ### Bug Fixes
