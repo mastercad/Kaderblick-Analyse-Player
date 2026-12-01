@@ -1628,6 +1628,11 @@ describe('VideoWorkspace', () => {
       expect(new URL(preview.src).searchParams.get('preview')).toBe('1')
       expect(new URL(preview.src).searchParams.get('t')).toBe(String(10 * 60))
       expect(screen.getByText('Optimierte Vorschau')).toBeInTheDocument()
+
+      playSpy.mockClear()
+      fireEvent.loadedData(preview)
+      expect(playSpy).toHaveBeenCalledOnce()
+      expect(playSpy.mock.instances[0]).toBe(preview)
     } finally {
       playSpy.mockRestore()
       vi.useRealTimers()

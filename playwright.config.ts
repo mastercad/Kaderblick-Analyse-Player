@@ -1,5 +1,11 @@
 import { defineConfig } from '@playwright/test'
 
+// Playwright sets FORCE_COLOR in its workers. Avoid passing conflicting flags.
+if (process.env.NO_COLOR) {
+  process.env.DEBUG_COLORS = '0'
+  delete process.env.NO_COLOR
+}
+
 export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results/e2e',

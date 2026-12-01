@@ -74,6 +74,15 @@ AppArmor-Einschränkung wird bei Bedarf stattdessen die SUID-Sandbox geprüft.
 
 ## Build & Release
 
+Die Release-Workflows signieren die Update-Manifeste `latest*.yml` mit dem
+Ed25519-Schlüssel aus dem GitHub-Actions-Secret
+`ELECTRON_BUILDER_UPDATE_SIGN_KEY`. Die installierten Builds enthalten den
+zugehörigen öffentlichen Schlüssel und prüfen damit die Updates. Für einen
+lokalen signierten Build kann der Dateipfad zum privaten Schlüssel über
+`ELECTRON_BUILDER_UPDATE_SIGN_KEY_FILE` gesetzt werden. Der private Schlüssel
+bleibt außerhalb des Repositories und muss für folgende Releases verfügbar
+bleiben.
+
 ```bash
 # Produktions-Build + Installer erstellen
 npm run build

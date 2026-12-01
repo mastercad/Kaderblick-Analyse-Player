@@ -2,6 +2,9 @@ name: Release Artefacts
 
 on:
   workflow_call:
+    secrets:
+      ELECTRON_BUILDER_UPDATE_SIGN_KEY:
+        required: true
     inputs:
       tag:
         description: Git tag to build and publish assets from
@@ -32,7 +35,12 @@ jobs:
         run: npm ci
 
       - name: Linux Release bauen
-        run: npm run build
+        shell: bash
+        run: |
+          : "${ELECTRON_BUILDER_UPDATE_SIGN_KEY:?Der Release-Signaturschlüssel fehlt}"
+          npm run build
+        env:
+          ELECTRON_BUILDER_UPDATE_SIGN_KEY: ${{ secrets.ELECTRON_BUILDER_UPDATE_SIGN_KEY }}
 
       - name: Linux Artefakte hochladen
         uses: actions/upload-artifact@v7
@@ -64,8 +72,12 @@ jobs:
         run: npm ci
 
       - name: Windows Release bauen
-        run: npm run build
+        shell: bash
+        run: |
+          : "${ELECTRON_BUILDER_UPDATE_SIGN_KEY:?Der Release-Signaturschlüssel fehlt}"
+          npm run build
         env:
+          ELECTRON_BUILDER_UPDATE_SIGN_KEY: ${{ secrets.ELECTRON_BUILDER_UPDATE_SIGN_KEY }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: Update-Manifest fuer portable Version erzeugen
@@ -113,8 +125,12 @@ jobs:
         run: npm ci
 
       - name: macOS Release bauen
-        run: npm run build
+        shell: bash
+        run: |
+          : "${ELECTRON_BUILDER_UPDATE_SIGN_KEY:?Der Release-Signaturschlüssel fehlt}"
+          npm run build
         env:
+          ELECTRON_BUILDER_UPDATE_SIGN_KEY: ${{ secrets.ELECTRON_BUILDER_UPDATE_SIGN_KEY }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: macOS Artefakte hochladen

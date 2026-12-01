@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { protocol } from 'electron'
+import type { Session } from 'electron'
 import { KVIDEO_SCHEME } from '../common/streaming'
 import { registerChildProcess } from './childProcessRegistry'
 
@@ -32,19 +32,20 @@ interface StreamingFfmpegOptions {
 export const buildStreamingFfmpegArgs = ({ filePath, startSeconds, codecName, preview }: StreamingFfmpegOptions): string[] => {
   if (preview) {
     return [
-      '-re',
       ...(startSeconds > 0 ? ['-ss', String(startSeconds)] : []),
+      '-threads', '2',
       '-i', filePath,
       '-map', '0:v:0',
       '-an',
+      '-filter_threads', '1',
       '-vf', 'fps=15,scale=w=640:h=360:force_original_aspect_ratio=decrease:flags=fast_bilinear',
       '-c:v', 'libx264',
       '-threads', '2',
       '-preset', 'ultrafast',
       '-tune', 'zerolatency',
       '-crf', '28',
-      '-g', '15',
-      '-keyint_min', '15',
+      '-g', '5',
+      '-keyint_min', '5',
       '-sc_threshold', '0',
       '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
       '-f', 'mp4',
@@ -74,7 +75,7 @@ export const initStreamingProtocol = (ffmpegExecutableGetter: () => string): voi
   ffmpegBin = ffmpegExecutableGetter
 }
 
-export const registerStreamingProtocol = (): void => {
+export const registerStreamingProtocol = (protocol: Session['protocol']): void => {
   protocol.handle(KVIDEO_SCHEME, async (request) => {
     try {
       const url = new URL(request.url)
@@ -105,7 +106,9 @@ export const registerStreamingProtocol = (): void => {
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
           child.stdout.on('data', (chunk: Buffer) => {
-            if (!cancelled) controller.enqueue(new Uint8Array(chunk))
+            if (cancelled) return
+            controller.enqueue(new Uint8Array(chunk))
+            if (controller.desiredSize !== null && controller.desiredSize <= 0) child.stdout.pause()
           })
           child.stdout.on('end', () => {
             if (!cancelled) controller.close()
@@ -117,11 +120,14 @@ export const registerStreamingProtocol = (): void => {
             if (!cancelled) controller.error(err)
           })
         },
+        pull() {
+          child.stdout.resume()
+        },
         cancel() {
           cancelled = true
           child.kill('SIGTERM')
         }
-      })
+      }, new ByteLengthQueuingStrategy({ highWaterMark: 64 * 1024 }))
 
       return new Response(stream, {
         status: 200,

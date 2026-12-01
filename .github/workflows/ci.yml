@@ -47,7 +47,10 @@ jobs:
           cache: npm
 
       - name: Abhängigkeiten installieren
-        run: npm ci
+        run: npm ci --no-audit
+
+      - name: Abhängigkeiten auf Schwachstellen prüfen
+        run: npm run audit
 
       - name: Linter ausführen
         run: npm run lint

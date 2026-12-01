@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { cloneElement, isValidElement, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { buildCssFilter } from '../../../../common/filterUtils'
 import { getPlayerJumpTimeModeOption, PLAYER_JUMP_TIME_MODE_OPTIONS } from '../../../../common/playerJumpTimeModes'
 import { buildPreviewStreamUrl, buildStreamUrl } from '../../../../common/streaming'
@@ -99,14 +99,24 @@ function PerspectivePreview({ video, targetSeconds, isPlaying, playbackRate, onA
 
   const synchronizePosition = useEffectEvent((force: boolean): void => {
     const preview = previewRef.current
-    if (!preview || preview.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
+    if (!preview || preview.readyState < HTMLMediaElement.HAVE_METADATA || preview.seeking) return
     const currentTargetSeconds = targetSecondsRef.current
     const effectiveTime = useReducedStream ? streamStartSeconds + preview.currentTime : preview.currentTime
     if (force || Math.abs(effectiveTime - currentTargetSeconds) > 1.25) {
-      if (useReducedStream && Math.abs(streamStartSeconds - currentTargetSeconds) > 0.01) {
-        setStreamStartSeconds(currentTargetSeconds)
-      } else if (!useReducedStream) {
+      if (!useReducedStream) {
         preview.currentTime = currentTargetSeconds
+        return
+      }
+
+      const streamTime = currentTargetSeconds - streamStartSeconds
+      for (let index = 0; index < preview.buffered.length; index += 1) {
+        if (preview.buffered.start(index) <= streamTime && streamTime < preview.buffered.end(index)) {
+          preview.currentTime = streamTime
+          return
+        }
+      }
+      if (force && Math.abs(effectiveTime - currentTargetSeconds) > 0.01) {
+        setStreamStartSeconds(currentTargetSeconds)
       }
     }
   })
@@ -126,7 +136,7 @@ function PerspectivePreview({ video, targetSeconds, isPlaying, playbackRate, onA
     }
   }, [targetSeconds, isPlaying])
 
-  useEffect(() => {
+  const synchronizePlayback = useCallback((): void => {
     const preview = previewRef.current
     if (!preview) return
     preview.playbackRate = playbackRate
@@ -139,6 +149,10 @@ function PerspectivePreview({ video, targetSeconds, isPlaying, playbackRate, onA
       if (!preview.paused) preview.pause()
     }
   }, [isPlaying, playbackRate])
+
+  useEffect(() => {
+    synchronizePlayback()
+  }, [synchronizePlayback])
 
   useEffect(() => {
     if (!isPlaying) return
@@ -198,6 +212,7 @@ function PerspectivePreview({ video, targetSeconds, isPlaying, playbackRate, onA
           playsInline
           preload="metadata"
           onLoadedMetadata={handleLoadedMetadata}
+          onLoadedData={synchronizePlayback}
           aria-label={`Zusatzperspektive ${video.fileName}`}
         />
       ) : (

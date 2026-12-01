@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { buildPreviewStreamUrl } from '../../src/common/streaming'
 import { assertNoRendererErrors, configureSharedMatch, launchApplication, mediaPath, selectVideoFiles } from '../support/electron'
 
 interface VideoSample {
@@ -21,6 +22,26 @@ interface PerformanceSample {
 
 const fileNames = ['e2e-4k-main.mp4', 'e2e-4k-left.mp4', 'e2e-4k-right.mp4']
 const videos = fileNames.map(mediaPath)
+
+test('@performance plays an optimized preview in the player session', async () => {
+  const application = await launchApplication()
+  try {
+    const previewUrl = buildPreviewStreamUrl(videos[1], 5)
+    await application.page.evaluate(async (source) => {
+      const video = document.createElement('video')
+      video.dataset.testid = 'optimized-stream'
+      video.muted = true
+      video.src = source
+      document.body.appendChild(video)
+      await video.play()
+    }, previewUrl)
+    const preview = application.page.getByTestId('optimized-stream')
+    await expect.poll(() => preview.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(1)
+    await assertNoRendererErrors(application)
+  } finally {
+    await application.close()
+  }
+})
 
 test('@performance keeps two real 4K perspectives synchronized during sustained playback', async ({}, testInfo) => {
   test.setTimeout(150_000)
@@ -77,6 +98,12 @@ test('@performance keeps two real 4K perspectives synchronized during sustained 
       })
     }
 
+    const metricsDirectory = path.resolve('test-results', 'performance')
+    const metricsPath = path.join(metricsDirectory, '4k-perspective-metrics.json')
+    await mkdir(metricsDirectory, { recursive: true })
+    await writeFile(metricsPath, JSON.stringify(samples, null, 2), 'utf8')
+    await testInfo.attach('4k-perspective-metrics.json', { path: metricsPath, contentType: 'application/json' })
+
     expect(samples.every((sample) => sample.videos.length === 3), 'Alle drei realen Videostreams müssen während des gesamten Laufs vorhanden sein.').toBe(true)
     const labels = samples[0].videos.map((video) => video.label)
     for (const label of labels) {
@@ -108,11 +135,6 @@ test('@performance keeps two real 4K perspectives synchronized during sustained 
       }
     }
 
-    const metricsDirectory = path.resolve('test-results', 'performance')
-    const metricsPath = path.join(metricsDirectory, '4k-perspective-metrics.json')
-    await mkdir(metricsDirectory, { recursive: true })
-    await writeFile(metricsPath, JSON.stringify(samples, null, 2), 'utf8')
-    await testInfo.attach('4k-perspective-metrics.json', { path: metricsPath, contentType: 'application/json' })
     await assertNoRendererErrors(application)
   } finally {
     await application.close()

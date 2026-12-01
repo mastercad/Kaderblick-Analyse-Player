@@ -67,5 +67,7 @@ jobs:
     name: Release-Artefakte bauen
     needs: create_release
     uses: ./.github/workflows/release-artifacts.yml
+    secrets:
+      ELECTRON_BUILDER_UPDATE_SIGN_KEY: ${{ secrets.ELECTRON_BUILDER_UPDATE_SIGN_KEY }}
     with:
       tag: ${{ needs.create_release.outputs.tag }}

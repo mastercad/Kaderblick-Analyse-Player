@@ -15,7 +15,7 @@ import { startAutomaticUpdates } from './autoUpdate'
 import { startPortableAutomaticUpdates } from './portableUpdate'
 import { disabledLinuxChromiumFeatures, shouldDisableAcceleratedVideoDecode } from './linuxChromiumFeatures'
 import { cleanupTimelinePreviewCache, getTimelinePreviewCacheState, getTimelinePreviewFileInfo, getTimelinePreviewFrame, markTimelinePreviewPhaseComplete, readTimelinePreviewRange, storeTimelinePreviewSheet } from './timelinePreviewStorage'
-import electronUpdater from 'electron-updater'
+import { autoUpdater } from 'electron-updater'
 
 const hasNvidiaDriver = existsSync('/proc/driver/nvidia/version')
 const disabledChromiumFeatures = disabledLinuxChromiumFeatures(
@@ -28,6 +28,8 @@ if (disabledChromiumFeatures.length > 0) {
 if (shouldDisableAcceleratedVideoDecode(process.platform, hasNvidiaDriver)) {
   app.commandLine.appendSwitch('disable-accelerated-video-decode')
 }
+
+const MAIN_SESSION_PARTITION = 'persist:main'
 
 protocol.registerSchemesAsPrivileged([{
   scheme: KVIDEO_SCHEME,
@@ -61,7 +63,7 @@ const publishUpdateStatus = (status: UpdateStatus): void => {
 }
 
 function configureYouTubeRequestIdentity(): void {
-  session.fromPartition('persist:main').webRequest.onBeforeSendHeaders(
+  session.fromPartition(MAIN_SESSION_PARTITION).webRequest.onBeforeSendHeaders(
     { urls: YOUTUBE_EMBED_URLS },
     (details, callback) => {
       callback({ requestHeaders: addYouTubeClientReferer(details.requestHeaders) })
@@ -92,7 +94,7 @@ const createWindow = (): void => {
     webPreferences: {
       preload: path.join(currentDirectory, '../preload/index.mjs'),
       sandbox: false,
-      partition: 'persist:main',
+      partition: MAIN_SESSION_PARTITION,
       // In dev mode the renderer runs on http://localhost (Vite dev server).
       // Chromium blocks file:// video sources from http:// origins without this.
       // In production the renderer loads from file://, so the restriction doesn't apply.
@@ -125,7 +127,7 @@ app.whenReady().then(() => {
 
   configureYouTubeRequestIdentity()
   initStreamingProtocol(ffmpegExecutable)
-  registerStreamingProtocol()
+  registerStreamingProtocol(session.fromPartition(MAIN_SESSION_PARTITION).protocol)
 
   ipcMain.handle('dialog:pickVideoFile', (event) => pickVideoFile(BrowserWindow.fromWebContents(event.sender)))
   ipcMain.handle('dialog:pickVideoFiles', (event) => pickVideoFiles(BrowserWindow.fromWebContents(event.sender)))
@@ -177,7 +179,6 @@ app.whenReady().then(() => {
       }
     }
   } else {
-    const { autoUpdater } = electronUpdater
     updateController = startAutomaticUpdates(
       autoUpdater,
       app.isPackaged ? 'install' : 'disabled',

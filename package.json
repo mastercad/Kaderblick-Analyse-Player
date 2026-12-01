@@ -21,7 +21,7 @@
     "npm": ">=11.19.0"
   },
   "scripts": {
-    "postinstall": "node scripts/ensureElectronSandbox.mjs",
+    "postinstall": "install-electron && node scripts/ensureElectronSandbox.mjs",
     "sandbox:ensure": "node scripts/ensureElectronSandbox.mjs",
     "predev": "npm run sandbox:ensure",
     "dev": "electron-vite dev",
@@ -41,7 +41,8 @@
     "test:e2e:update": "node scripts/runVisualTestsInContainer.mjs --update-snapshots",
     "test:e2e:visual:container": "node scripts/runVisualTestsInContainer.mjs",
     "test:e2e:performance": "npm run test:e2e:build && node scripts/generateE2eMedia.mjs 4k && playwright test --grep @performance",
-    "lint": "tsc --noEmit && tsc -p tsconfig.e2e.json --noEmit"
+    "lint": "tsc --noEmit && tsc -p tsconfig.e2e.json --noEmit",
+    "audit": "npm audit --audit-level=moderate"
   },
   "build": {
     "appId": "de.fussballverein.video-player",
@@ -85,7 +86,8 @@
           "Comment": "CSV-basierte Videoanalyse mit Segmentmodus, Filtern und Presets",
           "StartupWMClass": "Kaderblick Analyse Player"
         }
-      }
+      },
+      "executableName": "de.fussballverein.video-player"
     },
     "mac": {
       "target": [
@@ -121,7 +123,7 @@
     }
   },
   "dependencies": {
-    "electron-updater": "^6.8.10",
+    "electron-updater": "7.0.0-alpha.10",
     "ffmpeg-static": "^5.3.0",
     "ffprobe-static": "^3.1.0",
     "mp4box": "^2.4.1",
@@ -141,20 +143,22 @@
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.0.4",
     "axe-core": "^4.11.1",
-    "electron": "^41.10.7",
+    "electron": "^45.5.0",
     "electron-builder": "27.0.0-alpha.10",
     "electron-vite": "^4.0.0",
-    "happy-dom": "^20.9.0",
+    "happy-dom": "^21.0.4",
     "playwright": "1.64.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.7",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "lodash.isequal": "npm:@lodash-modularized/isequal@^1.0.1"
+    "lodash.isequal": "npm:@lodash-modularized/isequal@^1.0.1",
+    "@electron/asar": "^4.3.4",
+    "glob": "^14.0.6",
+    "minimatch@>=7": "^11.0.10"
   },
   "allowScripts": {
-    "electron@41.10.7": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
     "ffmpeg-static@5.3.0": true

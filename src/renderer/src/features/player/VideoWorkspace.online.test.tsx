@@ -11,6 +11,20 @@ import { defaultFilterSettings } from '../../../../common/filterPresets'
 import type { FilterSettings } from '../../../../common/types'
 import { VideoWorkspace } from './VideoWorkspace'
 
+beforeAll(() => {
+  const appendChild = document.head.appendChild.bind(document.head)
+  vi.spyOn(document.head, 'appendChild').mockImplementation((child) => {
+    if (child instanceof HTMLScriptElement && child.src === 'https://www.youtube.com/iframe_api') {
+      return child
+    }
+    return appendChild(child)
+  })
+})
+
+afterAll(() => {
+  vi.mocked(document.head.appendChild).mockRestore()
+})
+
 // ---------------------------------------------------------------------------
 // Shared fixtures
 // ---------------------------------------------------------------------------
