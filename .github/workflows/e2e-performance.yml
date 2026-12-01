@@ -32,7 +32,7 @@ jobs:
 
       - name: Messdaten und Fehlerartefakte sichern
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: electron-4k-performance-${{ github.run_id }}
           path: |
