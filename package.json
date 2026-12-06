@@ -150,7 +150,7 @@
     "playwright": "1.64.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.7",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "lodash.isequal": "npm:@lodash-modularized/isequal@^1.0.1",
